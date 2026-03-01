@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reading Snapshot · Reading Pivot™</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      background: #F7FAFB;
+      font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      color: #0F172A;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes wordIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.15; transform: scaleY(0.5); }
+      40%            { opacity: 1;    transform: scaleY(1);   }
+    }
+    .fade-up { animation: fadeUp 0.45s cubic-bezier(0.22,1,0.36,1) both; }
+    .word-in { animation: wordIn 0.38s cubic-bezier(0.22,1,0.36,1) both; }
+    button { cursor: pointer; font-family: inherit; }
+    button:focus-visible { outline: 2px solid #0891B2; outline-offset: 2px; }
+
+    /* NAV */
+    #nav {
+      background: #fff; border-bottom: 1px solid #E1EDF2;
+      padding: 0 24px; height: 56px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 10;
+    }
+    .nav-brand { display: flex; align-items: center; gap: 10px; }
+    .nav-bars  { display: flex; gap: 3px; align-items: flex-end; }
+    .nav-bar   { width: 4px; border-radius: 2px; background: #0891B2; }
+    .nav-bar-tall { height: 18px; }
+    .nav-bar-mid  { height: 13px; background: #67C4DC; }
+    .nav-brand-name { font-size: 15px; font-weight: 600; color: #0F172A; letter-spacing: -0.02em; }
+    .nav-brand-name sup { font-size: 9px; font-weight: 400; color: #94A3B8; }
+    .nav-label { font-size: 11px; color: #94A3B8; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 500; }
+
+    /* PAGES */
+    .page { display: none; max-width: 520px; margin: 0 auto; padding: 56px 24px 80px; }
+    .page.wide   { max-width: 600px; }
+    .page.narrow { max-width: 460px; text-align: center; }
+    .page.active { display: block; }
+    #page-processing { display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 65vh; gap: 22px; }
+    #page-processing.active { display: flex; }
+
+    /* TYPOGRAPHY */
+    .eyebrow { font-size: 11px; font-weight: 600; color: #0891B2; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 14px; }
+    h1.serif { font-family: 'Playfair Display', Georgia, serif; font-size: 36px; font-weight: 700; color: #0F172A; line-height: 1.12; margin-bottom: 32px; }
+    h2.serif { font-family: 'Playfair Display', Georgia, serif; font-size: 26px; font-weight: 700; color: #0F172A; line-height: 1.2; margin-bottom: 14px; }
+    .phase-label { font-size: 13px; color: #94A3B8; margin-bottom: 32px; }
+
+    /* CONTENT BLOCKS */
+    .quote-block { border-left: 2px solid #C4E8F4; padding-left: 20px; margin-bottom: 20px; }
+    .quote-block p { font-size: 15px; color: #475569; line-height: 1.85; font-weight: 300; }
+    .quote-block em { color: #0F172A; font-style: italic; font-weight: 400; }
+    .lead { font-size: 15px; color: #0F172A; font-weight: 500; line-height: 1.75; margin-bottom: 44px; }
+    .divider { height: 1px; background: #E1EDF2; margin-bottom: 36px; }
+
+    /* FORM */
+    .field { margin-bottom: 28px; }
+    label.field-label { display: block; font-size: 11px; font-weight: 600; color: #475569; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px; }
+    input[type="text"], input[type="email"] {
+      width: 100%; padding: 13px 16px; font-size: 15px;
+      border: 1.5px solid #E1EDF2; border-radius: 8px;
+      color: #0F172A; background: #fff; font-family: inherit;
+      transition: border-color 0.15s; outline: none;
+    }
+    input[type="text"]:focus, input[type="email"]:focus { border-color: #0891B2; }
+    input.error { border-color: #EF4444; }
+    input[type="email"] { text-align: center; }
+    .err-msg { font-size: 12px; color: #EF4444; margin-top: 8px; display: none; }
+    .err-msg.visible { display: block; }
+
+    /* GRADE GRID */
+    .grade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 40px; }
+    .grade-btn { padding: 13px 16px; border: 1.5px solid #E1EDF2; border-radius: 8px; background: #fff; color: #475569; font-size: 14px; font-weight: 400; text-align: left; transition: all 0.15s; }
+    .grade-btn:hover  { border-color: #67C4DC; background: #EEF9FC; }
+    .grade-btn.selected { border-color: #0891B2; background: #EEF9FC; color: #0C6A8A; font-weight: 600; }
+
+    /* BUTTONS */
+    .btn-primary { width: 100%; padding: 15px 24px; background: #0891B2; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; letter-spacing: 0.01em; transition: background 0.15s; }
+    .btn-primary:hover { background: #0C6A8A; }
+    .btn-secondary { padding: 13px 28px; background: #fff; color: #0891B2; border: 1.5px solid #C4E8F4; border-radius: 8px; font-size: 14px; font-weight: 600; transition: all 0.15s; }
+    .btn-secondary:hover { background: #EEF9FC; color: #0C6A8A; }
+    .btn-hint { font-size: 12px; color: #94A3B8; text-align: center; margin-top: 14px; }
+
+    /* PROGRESS */
+    .progress-track { height: 2px; background: #E1EDF2; border-radius: 1px; overflow: hidden; margin-bottom: 44px; }
+    .progress-fill  { height: 100%; background: #0891B2; border-radius: 1px; transition: width 0.45s cubic-bezier(0.4,0,0.2,1); width: 0%; }
+    .progress-full  { height: 2px; background: #0891B2; border-radius: 1px; margin-bottom: 44px; }
+
+    /* ASSESSMENT */
+    .instruction { font-size: 13px; color: #94A3B8; line-height: 1.75; text-align: center; max-width: 360px; margin: 0 auto 52px; }
+    #word-display { text-align: center; margin-bottom: 56px; }
+    #word-display span { font-family: 'Playfair Display', Georgia, serif; font-size: 68px; font-weight: 700; color: #0F172A; letter-spacing: 0.02em; line-height: 1; display: block; }
+    .resp-list { display: flex; flex-direction: column; gap: 10px; }
+    .resp-btn { width: 100%; padding: 14px 18px; background: #fff; border: 1.5px solid #E1EDF2; border-radius: 8px; text-align: left; display: flex; align-items: center; gap: 12px; transition: all 0.15s; }
+    .resp-btn:hover { border-color: #67C4DC; background: #EEF9FC; }
+    .resp-btn .resp-label { font-weight: 600; color: #0F172A; font-size: 14px; min-width: 140px; flex-shrink: 0; }
+    .resp-btn .resp-sub   { font-size: 12px; color: #94A3B8; line-height: 1.5; }
+
+    /* FLUENCY */
+    .sentence-card { background: #EEF9FC; border: 1px solid #C4E8F4; border-radius: 10px; padding: 32px 28px; text-align: center; margin-bottom: 44px; }
+    .sentence-card span { font-family: 'Playfair Display', Georgia, serif; font-size: 22px; font-weight: 600; color: #0F172A; line-height: 1.55; }
+
+    /* PROCESSING */
+    .blink-bars { display: flex; gap: 8px; align-items: center; }
+    .blink-bar  { width: 5px; height: 22px; background: #0891B2; border-radius: 3px; }
+    .blink-bar:nth-child(1) { animation: blink 1.2s ease-in-out 0s    infinite; }
+    .blink-bar:nth-child(2) { animation: blink 1.2s ease-in-out 0.18s infinite; }
+    .blink-bar:nth-child(3) { animation: blink 1.2s ease-in-out 0.36s infinite; }
+    .processing-text { font-size: 13px; color: #94A3B8; letter-spacing: 0.06em; }
+
+    /* RESULTS */
+    .gap-pill { display: inline-block; background: #0891B2; border-radius: 6px; padding: 10px 22px; margin-bottom: 32px; }
+    .gap-pill span { font-size: 15px; font-weight: 600; color: #fff; letter-spacing: 0.01em; }
+    .result-summary { font-size: 16px; color: #0F172A; font-weight: 500; line-height: 1.8; margin-bottom: 24px; }
+    .result-body-block { border-left: 2px solid #C4E8F4; padding-left: 22px; margin-bottom: 32px; }
+    .result-body-block p { font-size: 14px; color: #475569; line-height: 1.9; font-weight: 300; }
+    .focus-card { background: #EEF9FC; border: 1px solid #C4E8F4; border-radius: 10px; padding: 22px 24px; margin-bottom: 44px; }
+    .focus-card .focus-label { font-size: 11px; font-weight: 700; color: #0891B2; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+    .focus-card p { font-size: 14px; color: #0F172A; line-height: 1.85; }
+
+    /* WAITLIST */
+    .check-circle { width: 52px; height: 52px; border-radius: 50%; background: #EEF9FC; border: 1.5px solid #C4E8F4; display: flex; align-items: center; justify-content: center; margin: 0 auto 28px; }
+    .waitlist-body { font-size: 14px; color: #475569; line-height: 1.85; margin-bottom: 36px; font-weight: 300; }
+    .no-spam { font-size: 12px; color: #94A3B8; margin-top: 14px; }
+
+    /* MOBILE */
+    @media (max-width: 480px) {
+      #word-display span { font-size: 52px; }
+      .grade-grid { grid-template-columns: 1fr; }
+      h1.serif { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="nav-brand">
+    <div class="nav-bars">
+      <div class="nav-bar nav-bar-tall"></div>
+      <div class="nav-bar nav-bar-mid"></div>
+      <div class="nav-bar nav-bar-tall"></div>
+    </div>
+    <span class="nav-brand-name">Reading Pivot<sup>&#8482;</sup></span>
+  </div>
+  <span class="nav-label">Reading Snapshot</span>
+</nav>
+
+<!-- INTRO -->
+<div id="page-intro" class="page active fade-up">
+  <p class="eyebrow">Science of Reading &middot; Grades K&ndash;3</p>
+  <h1 class="serif">Reading Snapshot</h1>
+  <div class="quote-block">
+    <p>Reading is not a natural process. The brain learns to read by connecting a word&rsquo;s spelling, pronunciation, and meaning through a process called <em>orthographic mapping</em>. Until that connection is automatic, reading feels effortful.</p>
+  </div>
+  <p class="lead">This 5-minute snapshot identifies what&rsquo;s holding your child back &mdash; so you know exactly where to focus.</p>
+  <div class="divider"></div>
+  <div class="field">
+    <label class="field-label" for="child-name">Child&rsquo;s first name</label>
+    <input type="text" id="child-name" placeholder="First name" autocomplete="off" />
+    <p class="err-msg" id="err-name">Please enter your child&rsquo;s name to continue.</p>
+  </div>
+  <div class="field">
+    <label class="field-label">Current grade</label>
+    <div class="grade-grid" id="grade-grid">
+      <button class="grade-btn" data-grade="K">Kindergarten</button>
+      <button class="grade-btn" data-grade="1">1st Grade</button>
+      <button class="grade-btn" data-grade="2">2nd Grade</button>
+      <button class="grade-btn" data-grade="3">3rd Grade</button>
+    </div>
+    <p class="err-msg" id="err-grade">Please select a grade to continue.</p>
+  </div>
+  <button class="btn-primary" id="btn-start">Begin Assessment</button>
+  <p class="btn-hint">Approximately 5 minutes &middot; No account required</p>
+</div>
+
+<!-- ASSESSMENT -->
+<div id="page-assessment" class="page">
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <p class="instruction" id="assessment-instruction"></p>
+  <div id="word-display"><span id="current-word"></span></div>
+  <div class="resp-list" id="word-responses"></div>
+</div>
+
+<!-- FLUENCY -->
+<div id="page-fluency" class="page fade-up">
+  <div class="progress-full"></div>
+  <p class="instruction" id="fluency-instruction"></p>
+  <div class="sentence-card"><span id="fluency-sentence"></span></div>
+  <div class="resp-list" id="fluency-responses"></div>
+</div>
+
+<!-- PROCESSING -->
+<div id="page-processing">
+  <div class="blink-bars">
+    <div class="blink-bar"></div>
+    <div class="blink-bar"></div>
+    <div class="blink-bar"></div>
+  </div>
+  <p class="processing-text">Analyzing reading patterns&hellip;</p>
+</div>
+
+<!-- RESULTS -->
+<div id="page-results" class="page wide fade-up">
+  <p class="eyebrow" id="results-eyebrow"></p>
+  <h1 class="serif" id="results-title"></h1>
+  <p class="phase-label" id="results-phase"></p>
+  <div class="gap-pill"><span id="results-gap"></span></div><br/>
+  <p class="result-summary" id="results-summary"></p>
+  <div class="result-body-block"><p id="results-body"></p></div>
+  <div class="focus-card">
+    <p class="focus-label">Where to Focus</p>
+    <p id="results-focus"></p>
+  </div>
+  <button class="btn-primary" id="btn-cta">Start Your 10-Minute Plan</button>
+</div>
+
+<!-- WAITLIST -->
+<div id="page-waitlist" class="page narrow fade-up">
+  <div id="waitlist-form">
+    <h2 class="serif">Your 10-Minute Plan is coming.</h2>
+    <p class="waitlist-body" id="waitlist-body"></p>
+    <input type="email" id="waitlist-email" placeholder="your@email.com" />
+    <button class="btn-primary" id="btn-notify" style="margin-top:14px;">Notify Me</button>
+    <p class="no-spam">No spam. One email when it launches.</p>
+  </div>
+  <div id="waitlist-confirmed" style="display:none;">
+    <div class="check-circle">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M4 10l4 4 8-8" stroke="#0891B2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h2 class="serif">You&rsquo;re on the list.</h2>
+    <p class="waitlist-body" id="confirmed-body"></p>
+    <button class="btn-secondary" id="btn-restart">Run Another Snapshot</button>
+  </div>
+</div>
+
+<script>
+  var WORD_LISTS = {
+    K:   { sections: [["cat","sun","mop","pig"],["hat","bed","bug","top"]],                                                         sentence: "The dog ran." },
+    "1": { sections: [["trip","clam","frog","step"],["chip","brush","math","duck"],["made","bike","rope","tune"]],                   sentence: "The fish swam fast." },
+    "2": { sections: [["rain","heat","coat","feet"],["park","bird","corn","hurt"],["rabbit","pencil","sunset","mitten"]],            sentence: "The brown bird sat in the green tree." },
+    "3": { sections: [["flight","south","crawl","point"],["basket","garden","thunder","mistake"],["important","remember","discover","beginning"]], sentence: "The children discovered a hidden path in the forest." }
+  };
+
+  var WORD_RESPONSES = [
+    { key:"instant", label:"Instant",          sub:"No hesitation \u2014 read immediately"          },
+    { key:"heavy",   label:"Heavy Lift",        sub:"Sounded out \u2014 slow but correct"            },
+    { key:"guess",   label:"Guess / Incorrect", sub:"Wrong word or partial guess"                    },
+    { key:"wall",    label:"Wall",              sub:"Refused, froze, or showed distress"             }
+  ];
+
+  var FLUENCY_RESPONSES = [
+    { key:"smooth",  label:"Smooth",             sub:"Read the sentence without stopping"            },
+    { key:"choppy",  label:"Choppy / Effortful", sub:"Paused, sounded out, or lost the thread"      },
+    { key:"refused", label:"Refused",            sub:"Would not attempt"                            }
+  ];
+
+  var RESULTS = {
+    accuracy: {
+      gap:"The Accuracy Gap", phase:"Phase 1 \u00B7 Decoding Foundation",
+      summary: function(n){ return n+"'s reading patterns indicate that foundational decoding is the primary area of need."; },
+      body:"When a child substitutes words, guesses from the first letter, or relies on picture cues, the brain is bypassing the actual letters on the page. This is not a comprehension issue and it is not a reflection of intelligence. It signals that phonics patterns have not yet been fully mapped \u2014 the brain is reaching for familiar-looking words rather than processing the sound-symbol connections that make decoding reliable and automatic.",
+      focus:"Explicit, systematic phonics instruction \u2014 beginning with the patterns that are not yet secure. The goal is accuracy before speed. Every correct decoding attempt, however slow, is the mechanism through which reading becomes automatic."
+    },
+    automaticity: {
+      gap:"The Automaticity Gap", phase:"Phase 2 \u00B7 Fluency Development",
+      summary: function(n){ return n+"'s reading patterns indicate that decoding accuracy is in place, but word recognition has not yet become automatic."; },
+      body:"When a child decodes correctly but slowly, the brain is still processing each word from scratch. This exhausts working memory before comprehension can begin \u2014 which is why children at this stage often finish a sentence and cannot recall what they just read. The skill is present. The automaticity is not. This gap closes through structured fluency practice, not more phonics instruction.",
+      focus:"Fluency-building practice focused on continuous blending and repeated reading of familiar texts. The goal is to move word recognition from conscious effort to automatic retrieval \u2014 freeing cognitive bandwidth for meaning-making."
+    },
+    multisyllabic: {
+      gap:"The Multisyllabic Gap", phase:"Phase 3 \u00B7 Advanced Word Structure",
+      summary: function(n){ return n+"'s reading patterns show reliable short-word decoding with a clear breakdown on longer, multisyllabic words."; },
+      body:"This is among the most common \u2014 and most overlooked \u2014 gaps in upper-primary readers. Short words are handled automatically, but longer words trigger avoidance because no reliable strategy exists for breaking them apart. Without explicit instruction in syllabication and morphological structure, the brain defaults to guessing from the prefix or refusing to engage. This is not a regression. It is the natural ceiling of a reader who was never taught what to do when a word is too long to decode whole.",
+      focus:"Syllable division and morphological awareness \u2014 prefixes, suffixes, and systematic strategies for breaking unfamiliar words into decodable parts. Short, structured practice on this skill closes the gap quickly in most cases."
+    },
+    mixed: {
+      gap:"A Mixed Decoding Profile", phase:"Multiple Gaps Present",
+      summary: function(n){ return n+"'s reading patterns show inconsistency across word types, indicating that more than one area of decoding needs attention."; },
+      body:"A mixed profile is common in children who have received inconsistent literacy instruction or who have compensated for gaps using verbal memory and contextual guessing. Some patterns are automatic. Others are effortful. Others are avoided entirely. This is not a more serious problem than a single-gap profile \u2014 it simply requires identifying the earliest unresolved gap and building systematically from there.",
+      focus:"A structured literacy baseline \u2014 beginning with phonemic awareness and early phonics to locate the first unresolved gap. Building from the ground up is faster and more reliable than targeting individual patterns in isolation."
+    }
+  };
+
+  var state = { childName:"", grade:"", allWords:[], wordIdx:0, responses:[], result:null };
+
+  function computeResult(grade, responses) {
+    var total = responses.length;
+    if (!total) return "accuracy";
+    var counts = {instant:0,heavy:0,guess:0,wall:0};
+    responses.forEach(function(r){ counts[r]++; });
+    var pctBad   = (counts.guess + counts.wall) / total;
+    var pctHeavy = counts.heavy / total;
+    if (grade==="2" || grade==="3") {
+      var sects = WORD_LISTS[grade].sections;
+      var sc    = sects[0].length + sects[1].length;
+      var shortR = responses.slice(0,sc);
+      var multiR = responses.slice(sc);
+      var sBad = shortR.filter(function(r){return r==="guess"||r==="wall";}).length / shortR.length;
+      var mBad = multiR.length ? multiR.filter(function(r){return r==="guess"||r==="wall";}).length / multiR.length : 0;
+      if (sBad < 0.26 && mBad >= 0.5) return "multisyllabic";
+    }
+    if (pctBad >= 0.30)                        return "accuracy";
+    if (pctHeavy >= 0.40 && pctBad < 0.20)    return "automaticity";
+    if (pctBad >= 0.15   && pctHeavy >= 0.25) return "mixed";
+    return "accuracy";
+  }
+
+  function showPage(id) {
+    document.querySelectorAll('.page, #page-processing').forEach(function(p){ p.classList.remove('active'); });
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('active');
+    if (id !== 'page-assessment' && id !== 'page-processing') {
+      el.classList.remove('fade-up');
+      void el.offsetWidth;
+      el.classList.add('fade-up');
+    }
+  }
+
+  function getFirst() { return state.childName.trim().split(" ")[0] || "your child"; }
+
+  function buildButtons(container, items, onClick) {
+    container.innerHTML = "";
+    items.forEach(function(r) {
+      var btn = document.createElement("button");
+      btn.className = "resp-btn";
+      var lbl = document.createElement("span"); lbl.className = "resp-label"; lbl.textContent = r.label;
+      var sub = document.createElement("span"); sub.className = "resp-sub";   sub.textContent = r.sub;
+      btn.appendChild(lbl); btn.appendChild(sub);
+      btn.addEventListener("click", function(){ onClick(r.key); });
+      container.appendChild(btn);
+    });
+  }
+
+  /* INTRO */
+  document.getElementById("grade-grid").addEventListener("click", function(e) {
+    var btn = e.target.closest(".grade-btn");
+    if (!btn) return;
+    document.querySelectorAll(".grade-btn").forEach(function(b){ b.classList.remove("selected"); });
+    btn.classList.add("selected");
+    state.grade = btn.dataset.grade;
+    document.getElementById("err-grade").classList.remove("visible");
+  });
+  document.getElementById("child-name").addEventListener("input", function() {
+    document.getElementById("err-name").classList.remove("visible");
+    document.getElementById("child-name").classList.remove("error");
+  });
+  document.getElementById("child-name").addEventListener("keydown", function(e){ if(e.key==="Enter") startAssessment(); });
+  document.getElementById("btn-start").addEventListener("click", startAssessment);
+
+  function startAssessment() {
+    var name = document.getElementById("child-name").value.trim();
+    var ok = true;
+    if (!name) { document.getElementById("err-name").classList.add("visible"); document.getElementById("child-name").classList.add("error"); ok=false; }
+    if (!state.grade) { document.getElementById("err-grade").classList.add("visible"); ok=false; }
+    if (!ok) return;
+    state.childName = name;
+    state.allWords  = WORD_LISTS[state.grade].sections.reduce(function(a,b){return a.concat(b);},[]);
+    state.wordIdx   = 0;
+    state.responses = [];
+    loadWord();
+    showPage("page-assessment");
+  }
+
+  /* ASSESSMENT */
+  function loadWord() {
+    var total = state.allWords.length;
+    document.getElementById("progress-fill").style.width = ((state.wordIdx / total) * 100) + "%";
+    document.getElementById("assessment-instruction").textContent =
+      "Have " + getFirst() + " read the word aloud. Wait 3 seconds before stepping in. Select the response that best describes how they read it.";
+    var wordEl = document.getElementById("current-word");
+    wordEl.textContent = state.allWords[state.wordIdx];
+    wordEl.classList.remove("word-in"); void wordEl.offsetWidth; wordEl.classList.add("word-in");
+    buildButtons(document.getElementById("word-responses"), WORD_RESPONSES, function(key) {
+      state.responses.push(key);
+      if (state.wordIdx + 1 < total) { state.wordIdx++; loadWord(); }
+      else { loadFluency(); showPage("page-fluency"); }
+    });
+  }
+
+  /* FLUENCY */
+  function loadFluency() {
+    document.getElementById("fluency-instruction").textContent = "Final check. Have " + getFirst() + " read this sentence aloud.";
+    document.getElementById("fluency-sentence").textContent = "\u201C" + WORD_LISTS[state.grade].sentence + "\u201D";
+    buildButtons(document.getElementById("fluency-responses"), FLUENCY_RESPONSES, function() {
+      showPage("page-processing");
+      state.result = computeResult(state.grade, state.responses);
+      setTimeout(function(){ loadResults(); showPage("page-results"); }, 2200);
+    });
+  }
+
+  /* RESULTS */
+  function loadResults() {
+    var n = getFirst();
+    var p = RESULTS[state.result];
+    document.getElementById("results-eyebrow").textContent  = "Reading Snapshot \u00B7 " + n;
+    document.getElementById("results-title").textContent    = "What\u2019s Holding " + n + " Back";
+    document.getElementById("results-phase").textContent    = p.phase;
+    document.getElementById("results-gap").textContent      = p.gap;
+    document.getElementById("results-summary").textContent  = p.summary(n);
+    document.getElementById("results-body").textContent     = p.body;
+    document.getElementById("results-focus").textContent    = p.focus;
+  }
+
+  document.getElementById("btn-cta").addEventListener("click", function() {
+    var n = getFirst();
+    document.getElementById("waitlist-body").textContent    = "A targeted, structured sequence built specifically for " + n + "\u2019s gap. Enter your email to be notified when it\u2019s ready.";
+    document.getElementById("confirmed-body").textContent   = "We\u2019ll notify you when " + n + "\u2019s 10-Minute Plan is ready. One email. No noise.";
+    showPage("page-waitlist");
+  });
+
+  /* WAITLIST */
+  function submitEmail() {
+    var email = document.getElementById("waitlist-email").value.trim();
+    if (!email.includes("@") || !email.includes(".")) return;
+    document.getElementById("waitlist-form").style.display      = "none";
+    document.getElementById("waitlist-confirmed").style.display = "block";
+  }
+  document.getElementById("btn-notify").addEventListener("click", submitEmail);
+  document.getElementById("waitlist-email").addEventListener("keydown", function(e){ if(e.key==="Enter") submitEmail(); });
+
+  document.getElementById("btn-restart").addEventListener("click", function() {
+    state = { childName:"", grade:"", allWords:[], wordIdx:0, responses:[], result:null };
+    document.getElementById("child-name").value    = "";
+    document.getElementById("waitlist-email").value = "";
+    document.getElementById("waitlist-form").style.display      = "block";
+    document.getElementById("waitlist-confirmed").style.display = "none";
+    document.querySelectorAll(".grade-btn").forEach(function(b){ b.classList.remove("selected"); });
+    document.getElementById("err-name").classList.remove("visible");
+    document.getElementById("err-grade").classList.remove("visible");
+    document.getElementById("child-name").classList.remove("error");
+    showPage("page-intro");
+  });
+</script>
+</body>
+</html>
